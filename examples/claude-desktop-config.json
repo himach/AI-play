@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "file-reader": {
+      "command": "node",
+      "args": ["C:/Development/MCP/server.js"],
+      "env": {
+        "NODE_PATH": "C:/Development/MCP"
+      }
+    }
+  }
+}

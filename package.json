@@ -1,0 +1,24 @@
+{
+  "name": "mcp-file-reader",
+  "version": "1.0.0",
+  "description": "MCP Server for reading local files",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test_server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["mcp", "file-reader", "model-context-protocol"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

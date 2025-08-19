@@ -1,0 +1,62 @@
+﻿SUMMARY
+Experienced technology leader with 16+ years building high-performing engineering teams and delivering practical, scalable solutions. I enjoy leading through change, solving complex problems with modern cloud tools, and helping teams grow their impact while keeping things secure and reliable. Adept at architecting API-first solutions, championing data integrity, and establishing engineering excellence in fast-moving, highly regulated environments. Excited to leverage strategic and people leadership as Director, Engineering Manager at AssetMark.
+KEY SKILLS
+* Engineering Leadership & Team Building
+* Enterprise Platform Architecture
+* API-First & Service-Oriented Design
+* Cloud Technologies (Azure)
+* DevOps, CI/CD, Infrastructure as Code
+* Agile Methodologies (SAFe, LeSS, Scrum, Kanban)
+* Security & Regulatory Compliance (SOC2, OWASP)
+* Change Management & Organizational Transformation
+* Coaching & Talent Development
+PROFESSIONAL EXPERIENCE
+Director | Insurity LLC – Remote
+Tech company focused on SaaS services to Insurance Carriers and MGAs
+Jan 2023 – Present
+* Directed and standardized engineering across multiple acquired organizations, enabling alignment for platform strategy and technical excellence.
+* Led adoption of SAFe agile methodologies and managed a team focused on cloud modernization, secure development, and increased code generation efficiency.
+* Collaborated with InfoSec and product leadership to enforce security and compliance, reducing vulnerabilities by 15%.
+* Piloted GenAI tools in our dev workflow to automate code suggestions and documentation, which helped boost delivery speed and reduce context switching—especially helpful in a highly regulated environment.
+
+
+Engineering Manager | Spreetail – Hybrid
+E-commerce tech company focused on marketplace integrations and one of the top Amazon sellers
+July 2021 – Nov 2022
+* Built and mentored multiple small engineering teams focused on marketplace features. We redesigned services to be scalable and easier to maintain, which helped the product team hit their delivery goals faster.
+* Led modernization initiatives, transitioning platforms to modern tech stacks (Node.js, React, TypeScript), improving application performance and developer experience.
+* Established clear metrics, promoted engineering standards, and drove change across development and product teams.
+
+
+Sr. Manager, Agile Teams | Metabank – Sioux Falls, SD
+Fintech company focused on money cards, ATMs and loan
+March 2019 – June 2021
+* Orchestrated agile transformations and established data-driven practices for compliance, resilience, and integration with external finance partners.
+* Fostered secure-by-design principles, trained teams on secure coding, and drove continuous process and architectural improvement.
+* Delivered platform enhancements ensuring regulatory adherence and robust client-facing services.
+
+
+Technical Development Manager | CHR Solutions – Sioux Falls, SD
+SaaS provider to rural ISPs and telecommunications
+Dec 2016 – March 2019
+* Scaled and led engineering teams, reduced technical debt by 25% through service-oriented architecture, and improved delivery speed threefold.
+* Instituted CI/CD pipelines, improved code quality, and facilitated cross-team collaboration to align technical strategies with business goals.
+
+
+Lead Engineer / Software Developer | DocuTAP – Sioux Falls, SD
+Leading Software provider to healthcare clinics
+June 2011 – Dec 2016
+* Designed and led implementation of modular software systems, reusable libraries, and API integrations.
+* Mentored junior engineers, introduced TDD/BDD practices, and enforced high standards for platform security and quality.
+
+
+Graduate Programmer | Office of Information Technology, SDSU
+April 2009 – May 2011
+* Created enterprise web solutions supporting diverse department needs, maintained open-source platforms, and provided direct IT support.
+EDUCATION
+Master of Science in Computer Science
+South Dakota State University (SDSU), Brookings, SD
+GPA: 4.0 | May 2011
+CERTIFICATIONS
+* Certified Scrum Master (ScrumAlliance)
+* Azure Fundamentals (AZ-900)

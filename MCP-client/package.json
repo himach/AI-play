@@ -1,0 +1,25 @@
+{
+  "name": "mcp-file-chat-client",
+  "version": "1.0.0",
+  "description": "Interactive MCP client for chatting about file contents",
+  "main": "client.js",
+  "type": "module",
+  "scripts": {
+    "start": "node client.js",
+    "dev": "node --watch client.js",
+    "test": "node test_client.js"
+  },
+  "keywords": ["mcp", "client", "chat", "file-reader"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "readline": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
