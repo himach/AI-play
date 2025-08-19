@@ -74,6 +74,7 @@ class FileChatClient {
     console.log('  read <file_path>        - Read a file and chat about it');
     console.log('  list <directory>        - List directory contents');
     console.log('  info <file_path>        - Get file information');
+    console.log('  show <section>          - Show a section (e.g., education, summary, skills)');
     console.log('  history                 - Show conversation history');
     console.log('  clear                   - Clear conversation history');
     console.log('  quit                    - Exit the client\n');
@@ -103,6 +104,9 @@ class FileChatClient {
       } else if (trimmedInput.startsWith('info ')) {
         const filePath = trimmedInput.substring(5).trim();
         await this.getFileInfo(filePath);
+      } else if (trimmedInput.toLowerCase().startsWith('show ')) {
+        const section = trimmedInput.substring(5).trim();
+        this.showSection(section);
       } else if (trimmedInput) {
         // Treat as a general question
         await this.handleGeneralQuestion(trimmedInput);
@@ -112,33 +116,78 @@ class FileChatClient {
     });
   }
 
+  extractBodyFromToolText(text) {
+    if (!text) return { meta: '', body: '' };
+    const marker = '\n\nContent:\n';
+    const idx = text.indexOf(marker);
+    if (idx === -1) {
+      const altMarker = 'Content:\n';
+      const altIdx = text.indexOf(altMarker);
+      if (altIdx === -1) return { meta: '', body: text };
+      return { meta: text.slice(0, altIdx), body: text.slice(altIdx + altMarker.length) };
+    }
+    return { meta: text.slice(0, idx), body: text.slice(idx + marker.length) };
+  }
+
+  buildSectionsFromContent(body) {
+    const lines = body.split(/\r?\n/);
+    const sections = {};
+    let current = 'BODY';
+    sections[current] = [];
+
+    const isHeading = (line) => {
+      const trimmed = line.trim();
+      if (trimmed.length === 0) return false;
+      if (trimmed.length > 80) return false;
+      const alpha = trimmed.replace(/[^A-Za-z ]/g, '');
+      if (alpha.length === 0) return false;
+      return trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed);
+    };
+
+    for (const line of lines) {
+      if (isHeading(line)) {
+        current = line.trim();
+        if (!sections[current]) sections[current] = [];
+        continue;
+      }
+      sections[current].push(line);
+    }
+
+    return sections;
+  }
+
   async readFileAndChat(filePath) {
     try {
       console.log(`📖 Reading file: ${filePath}`);
       
-      // Call the read_file tool
       const result = await this.client.callTool({
         name: 'read_file',
         arguments: { file_path: filePath }
       });
 
       if (result.content && result.content[0]) {
-        const fileContent = result.content[0].text;
+        const fullText = result.content[0].text || '';
+        const { meta, body } = this.extractBodyFromToolText(fullText);
+        const sections = this.buildSectionsFromContent(body);
+
         console.log('\n📄 File content:');
         console.log('─'.repeat(50));
-        console.log(fileContent);
+        const preview = body.length > 1000 ? body.slice(0, 1000) + '\n... (truncated)' : body;
+        console.log(preview);
         console.log('─'.repeat(50));
         
-        // Add to conversation history
         this.conversationHistory.push({
           type: 'file_read',
           file: filePath,
-          content: fileContent,
+          content: body,
+          meta,
+          sections,
           timestamp: new Date()
         });
         
-        // Ask user what they want to know about the file
-        console.log('\n💭 What would you like to know about this file?');
+        console.log('\n💭 What would you like to know about this file? Try commands like:');
+        console.log('   show education    | show summary    | show skills');
+        console.log('   how many words    | how many letters | how many characters | how many lines');
         
       } else {
         console.log('❌ No content received from file read');
@@ -191,74 +240,187 @@ class FileChatClient {
     }
   }
 
+  showSection(sectionName) {
+    const latestFile = this.conversationHistory.filter(e => e.type === 'file_read').slice(-1)[0];
+    if (!latestFile) {
+      console.log('💡 Load a file first with "read <file_path>".');
+      return;
+    }
+    if (!sectionName) {
+      console.log('Usage: show <section>. Examples: education, summary, skills, certifications.');
+      return;
+    }
+    const key = sectionName.trim().toUpperCase();
+    const mapping = {
+      'EDUCATION': 'EDUCATION',
+      'SUMMARY': 'SUMMARY',
+      'KEY SKILLS': 'KEY SKILLS',
+      'SKILLS': 'KEY SKILLS',
+      'CERTIFICATIONS': 'CERTIFICATIONS',
+      'PROFESSIONAL EXPERIENCE': 'PROFESSIONAL EXPERIENCE',
+      'EXPERIENCE': 'PROFESSIONAL EXPERIENCE',
+    };
+    const sectionKey = mapping[key] || key;
+    const sec = latestFile.sections[sectionKey];
+    if (!sec || sec.length === 0) {
+      console.log(`❌ Could not find section "${sectionName}".`);
+      return;
+    }
+    const text = sec.join('\n').trim();
+    console.log(`\n📚 ${sectionKey}:`);
+    console.log('─'.repeat(50));
+    console.log(text);
+    console.log('─'.repeat(50));
+  }
+
   async handleGeneralQuestion(question) {
-    // Check if we have file content in history to answer questions about
     const recentFiles = this.conversationHistory
       .filter(entry => entry.type === 'file_read')
-      .slice(-3); // Last 3 files
+      .slice(-3);
 
     if (recentFiles.length === 0) {
       console.log('💡 I don\'t have any files loaded yet. Use "read <file_path>" to load a file first, then ask me questions about it!');
       return;
     }
 
-    console.log('🤔 Let me analyze the loaded files to answer your question...\n');
-    
-    // Simple AI-like response based on file content
-    const response = this.generateResponse(question, recentFiles);
-    console.log(`💬 ${response}`);
-    
-    // Add to conversation history
-    this.conversationHistory.push({
-      type: 'question',
-      question: question,
-      answer: response,
-      timestamp: new Date()
+    const latestFile = recentFiles[recentFiles.length - 1];
+    const body = latestFile.content || '';
+    const sections = latestFile.sections || {};
+
+    const q = question.toLowerCase();
+
+    // Counts: words, letters, characters, lines
+    if (q.includes('word count') || q.includes('how many words') || q.includes('number of words') || q.includes('words')) {
+      const words = (body.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
+      console.log(`\n🧮 Word count: ${words}`);
+      return;
+    }
+
+    if (q.includes('alphabet') || q.includes('alphabets') || q.includes('letters')) {
+      const letters = (body.match(/[A-Za-z]/g) || []).length;
+      console.log(`\n🔤 Letter count (A-Z, a-z): ${letters}`);
+      return;
+    }
+
+    if (q.includes('character') || q.includes('characters') || q.includes('chars')) {
+      const charsAll = body.length;
+      const charsNoSpaces = body.replace(/\s/g, '').length;
+      console.log(`\n🔣 Characters: ${charsAll} (including whitespace), ${charsNoSpaces} (excluding whitespace)`);
+      return;
+    }
+
+    if (q.includes('line') || q.includes('lines')) {
+      const lineCount = body.split(/\r?\n/).length;
+      console.log(`\n📏 Line count: ${lineCount}`);
+      return;
+    }
+
+    // Education
+    if (q.includes('education')) {
+      const sec = sections['EDUCATION'];
+      if (sec && sec.length) {
+        console.log('\n🎓 Education:');
+        console.log('─'.repeat(50));
+        console.log(sec.join('\n').trim());
+        console.log('─'.repeat(50));
+        return;
+      }
+    }
+
+    // Summary / about
+    if (q.includes('summary') || q.includes('about this file') || q.includes('what is this file') || q.includes('what is the file about') || q.includes('file about')) {
+      const sec = sections['SUMMARY'];
+      if (sec && sec.length) {
+        console.log('\n📝 Summary:');
+        console.log('─'.repeat(50));
+        console.log(sec.join('\n').trim());
+        console.log('─'.repeat(50));
+        return;
+      }
+      const first = body.split(/\r?\n/).slice(0, 8).join('\n');
+      console.log('\n📝 Overview:');
+      console.log('─'.repeat(50));
+      console.log(first);
+      console.log('─'.repeat(50));
+      return;
+    }
+
+    // Years of experience
+    if (q.includes('years of experience') || (q.includes('experience') && q.includes('years'))) {
+      const match = body.match(/(\d+)\s*\+?\s*years/i);
+      if (match) {
+        console.log(`\n⏳ Years of experience mentioned: ${match[1]}+ years`);
+        return;
+      }
+    }
+
+    // Generic: show best-matching lines
+    const snippet = this.findBestMatchingLines(body, q, 8);
+    if (snippet) {
+      console.log('\n🔎 Relevant content:');
+      console.log('─'.repeat(50));
+      console.log(snippet);
+      console.log('─'.repeat(50));
+      return;
+    }
+
+    console.log(`I can see you have ${recentFiles.length} file(s) loaded. Ask about sections (e.g., "show education"), counts (words, letters, characters, lines), years of experience, or ask for relevant content.`);
+  }
+
+  findBestMatchingLines(body, questionLower, maxLines) {
+    const lines = body.split(/\r?\n/);
+    const terms = questionLower
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(Boolean)
+      .filter(t => t.length > 2);
+    if (terms.length === 0) return '';
+
+    const scores = lines.map((line, idx) => {
+      const lower = line.toLowerCase();
+      let score = 0;
+      for (const t of terms) {
+        if (lower.includes(t)) score += 1;
+      }
+      return { idx, score };
     });
+
+    const top = scores
+      .filter(s => s.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, maxLines)
+      .map(s => lines[s.idx]);
+
+    return top.join('\n');
   }
 
   generateResponse(question, files) {
     const questionLower = question.toLowerCase();
-    
-    // Simple keyword-based responses
+    const latestFile = files[files.length - 1];
+    const fileName = path.basename(latestFile.file || 'file');
+    const content = latestFile.content || '';
+    const lineCount = content.split('\n').length;
+    const size = content.length;
+
     if (questionLower.includes('what') || questionLower.includes('describe')) {
-      const latestFile = files[files.length - 1];
-      const fileName = path.basename(latestFile.file);
-      const lineCount = latestFile.content.split('\n').length;
-      const size = latestFile.content.length;
-      
-      return `The file "${fileName}" contains ${lineCount} lines and ${size} characters. It appears to be a ${this.detectFileType(fileName, latestFile.content)} file.`;
+      return `The file "${fileName}" contains ${lineCount} lines and ${size} characters.`;
     }
-    
     if (questionLower.includes('size') || questionLower.includes('length')) {
-      const latestFile = files[files.length - 1];
-      const lineCount = latestFile.content.split('\n').length;
-      const size = latestFile.content.length;
-      
       return `The file has ${lineCount} lines and ${size} characters.`;
     }
-    
     if (questionLower.includes('type') || questionLower.includes('format')) {
-      const latestFile = files[files.length - 1];
-      const fileName = latestFile.file;
-      
-      return `This appears to be a ${this.detectFileType(fileName, latestFile.content)} file.`;
+      return `This appears to be a ${this.detectFileType(fileName, content)} file.`;
     }
-    
     if (questionLower.includes('content') || questionLower.includes('contains')) {
-      const latestFile = files[files.length - 1];
-      const preview = latestFile.content.substring(0, 200);
-      
+      const preview = content.substring(0, 200);
       return `The file contains: "${preview}..."`;
     }
-    
-    // Default response
-    return `I can see you have ${files.length} file(s) loaded. Ask me specific questions about their content, size, type, or use commands like "read <file>" to load more files.`;
+    return `I can see you have ${files.length} file(s) loaded.`;
   }
 
   detectFileType(fileName, content) {
     const ext = path.extname(fileName).toLowerCase();
-    const firstLine = content.split('\n')[0];
+    const firstLine = (content.split('\n')[0] || '');
     
     if (ext === '.js' || ext === '.ts' || firstLine.includes('#!/usr/bin/env node')) {
       return 'JavaScript/TypeScript';
@@ -285,6 +447,7 @@ class FileChatClient {
     console.log('  read <file_path>        - Read a file and chat about it');
     console.log('  list <directory>        - List directory contents');
     console.log('  info <file_path>        - Get file information');
+    console.log('  show <section>          - Show a section (e.g., education, summary, skills)');
     console.log('  history                 - Show conversation history');
     console.log('  clear                   - Clear conversation history');
     console.log('  quit                    - Exit the client\n');
